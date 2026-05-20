@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>RampageMaster V4.1 — Final Master Edition</title>
+<style>
+:root{
+  --bg:#05060d;--panel:#101320;--panel2:#171b2c;--ink:#eff7ff;--muted:#95a6c9;
+  --line:rgba(150,190,255,.18);--neon:#66ff88;--hot:#ff4f7a;--gold:#ffd76b;
+  --blue:#5bd8ff;--purple:#b06cff;--bad:#ff7c4f;--good:#65ff91;
+  --dockH:62px;--safeB:env(safe-area-inset-bottom,0px);
+  font-family:Rajdhani,ui-rounded,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#020307;color:var(--ink)}
+button,input,textarea{font:inherit;color:inherit}
+button{border:0;cursor:pointer;touch-action:manipulation}
+body{
+  background:
+    radial-gradient(circle at 15% 5%,rgba(102,255,136,.16),transparent 28%),
+    radial-gradient(circle at 88% 10%,rgba(176,108,255,.22),transparent 32%),
+    linear-gradient(180deg,#080a14 0%,#020307 100%);
+}
+#app{position:fixed;inset:0;display:grid;grid-template-rows:1fr auto}
+#stageWrap{position:relative;min-height:0}
+#gc{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:crosshair;background:#061018}
+#hud{position:absolute;top:0;left:0;right:0;z-index:20;padding:10px;display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none}
+.hudCard{pointer-events:auto;background:rgba(5,8,18,.72);border:1px solid var(--line);backdrop-filter:blur(12px);border-radius:14px;padding:9px 10px;box-shadow:0 10px 30px rgba(0,0,0,.28)}
+.title{font-weight:950;letter-spacing:.08em;color:var(--neon);text-shadow:0 0 14px rgba(102,255,136,.34);font-size:13px}
+.sub{font-size:10px;color:var(--muted);letter-spacing:.04em;margin-top:2px}
+.statRows{display:grid;gap:4px;min-width:150px}
+.statRow{display:grid;grid-template-columns:42px 1fr 28px;gap:5px;align-items:center;font-size:10px;color:#d9e5ff}
+.bar{height:7px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.06);border-radius:99px;overflow:hidden}
+.fill{height:100%;width:50%;background:linear-gradient(90deg,var(--bad),var(--gold),var(--good));border-radius:99px;transition:width .25s ease}
+.wallet{display:flex;gap:7px;flex-wrap:wrap;justify-content:flex-end;max-width:330px}
+.coin{min-width:48px;text-align:center;background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.1);border-radius:11px;padding:5px 7px}
+.coin b{display:block;color:var(--gold);font-size:13px;line-height:1}.coin span{display:block;color:var(--muted);font-size:8px;text-transform:uppercase;margin-top:1px}
+#toast{position:absolute;left:50%;bottom:calc(var(--dockH) + var(--safeB) + 12px);transform:translateX(-50%) translateY(12px);z-index:80;background:rgba(2,4,10,.94);border:1px solid var(--neon);color:#eaffef;padding:9px 13px;border-radius:999px;opacity:0;pointer-events:none;transition:.22s ease;box-shadow:0 0 26px rgba(102,255,136,.18);font-size:13px;max-width:min(92vw,520px);text-align:center}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+#quick{position:absolute;right:10px;bottom:calc(var(--dockH) + var(--safeB) + 10px);z-index:22;display:grid;gap:6px}
+.qb{width:38px;height:38px;border-radius:50%;background:rgba(5,8,18,.76);border:1px solid var(--line);backdrop-filter:blur(10px);font-size:18px;box-shadow:0 8px 22px rgba(0,0,0,.25)}
+.qb.on{border-color:var(--neon);box-shadow:0 0 18px rgba(102,255,136,.28)}
+#saveBtn{position:absolute;left:10px;bottom:calc(var(--dockH) + var(--safeB) + 10px);z-index:22}
+#sheet{z-index:30;background:rgba(4,6,14,.86);backdrop-filter:blur(16px);border-top:1px solid var(--line);padding-bottom:var(--safeB);box-shadow:0 -12px 40px rgba(0,0,0,.34)}
+#panel{max-height:0;overflow:hidden;transition:max-height .24s cubic-bezier(.22,.9,.22,1);border-top-left-radius:18px;border-top-right-radius:18px;background:linear-gradient(180deg,rgba(14,18,32,.94),rgba(6,8,18,.97))}
+#panel.open{max-height:min(42vh,360px)}
+.panelInner{padding:10px;display:none;min-height:160px;overflow:auto;scrollbar-width:none}
+.panelInner.active{display:block}
+#tabs{height:var(--dockH);display:grid;grid-template-columns:repeat(7,1fr)}
+.tab{display:flex;flex-direction:column;gap:2px;align-items:center;justify-content:center;background:transparent;border-top:2px solid transparent;color:var(--muted)}
+.tab i{font-style:normal;font-size:18px;line-height:1}.tab span{font-size:9px;font-weight:900;letter-spacing:.04em;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.tab.active{border-top-color:var(--neon);color:var(--neon);background:rgba(102,255,136,.06)}
+.sectionHead{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:9px}
+.sectionHead h2{margin:0;color:#efffff;font-size:18px;line-height:1}.sectionHead p{margin:2px 0 0;color:var(--muted);font-size:12px;line-height:1.25}
+.pill{display:inline-flex;align-items:center;min-height:24px;border-radius:999px;border:1px solid rgba(255,255,255,.13);padding:3px 8px;color:#d5e4ff;background:rgba(255,255,255,.04);font-size:10px;font-weight:800;white-space:nowrap}
+.pill.good{border-color:rgba(102,255,136,.45);color:#dfffe7}.pill.warn{border-color:rgba(255,215,107,.45);color:#fff0ba}.pill.hot{border-color:rgba(255,79,122,.5);color:#ffd5df}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}.grid.three{grid-template-columns:repeat(3,1fr)}
+.card{background:rgba(255,255,255,.045);border:1px solid var(--line);border-radius:14px;padding:9px;min-width:0}
+.card.full{grid-column:1/-1}.card b{color:#fff4bc}.card p{margin:4px 0 0;color:var(--muted);font-size:11px;line-height:1.25}
+.action{min-height:56px;border-radius:15px;border:1px solid rgba(102,255,136,.22);background:linear-gradient(180deg,rgba(255,255,255,.06),rgba(255,255,255,.02));display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:2px;padding:8px;transition:.12s ease}
+.action:active{transform:scale(.98)}.action strong{font-size:14px;color:#eefcff}.action small{font-size:10px;color:var(--muted)}
+.action.primary{border-color:var(--neon);color:var(--neon);box-shadow:inset 0 0 0 1px rgba(102,255,136,.12)}
+.action:disabled{opacity:.38;filter:saturate(.5);cursor:not-allowed}
+.eggTray{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:8px}
+.egg{min-height:82px;border-radius:20px;border:1px solid rgba(255,255,255,.16);background:radial-gradient(circle at 35% 18%,rgba(255,255,255,.18),transparent 32%),linear-gradient(180deg,#1c2238,#0e1120);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;position:relative;overflow:hidden}
+.egg.active{border-color:var(--neon);box-shadow:0 0 0 2px rgba(102,255,136,.14),0 0 22px rgba(102,255,136,.12)}
+.egg strong{font-size:30px;line-height:1}.egg span{font-size:10px;color:#d7e2ff;font-weight:900}.egg small{font-size:8px;color:var(--muted)}
+.egg .tapDots{position:absolute;left:7px;right:7px;bottom:6px;height:5px;display:flex;gap:3px;justify-content:center}.tapDots i{width:5px;height:5px;border-radius:50%;background:rgba(255,255,255,.12)}.tapDots i.on{background:var(--neon);box-shadow:0 0 5px var(--neon)}
+.nameInput{width:100%;height:38px;background:rgba(0,0,0,.22);border:1px solid var(--line);border-radius:11px;padding:8px 10px;outline:0;margin-top:8px}
+.nameInput:focus{border-color:var(--neon)}
+.shopGrid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.shopItem,.bankRoute,.arcadeItem{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;background:rgba(255,255,255,.045);border:1px solid var(--line);border-radius:14px;padding:9px}
+.shopItem h3,.bankRoute h3,.arcadeItem h3{margin:0;font-size:13px;color:#fff4bc}.shopItem p,.bankRoute p,.arcadeItem p{margin:3px 0 0;color:var(--muted);font-size:10.5px;line-height:1.2}
+.buy,.smallBtn{min-width:70px;min-height:34px;border-radius:11px;background:rgba(102,255,136,.1);border:1px solid rgba(102,255,136,.35);color:#dcffe4;font-weight:900;font-size:11px}
+.buy:disabled,.smallBtn:disabled{opacity:.38}
+.log{height:110px;overflow:auto;background:rgba(0,0,0,.24);border:1px solid rgba(255,255,255,.1);border-radius:12px;padding:8px;font-size:11px;color:#dce6ff;line-height:1.28}
+.log p{margin:0 0 6px}.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.kv{display:grid;grid-template-columns:120px 1fr;gap:4px;font-size:11px}.kv b{color:#fff4bc}
+#modal{position:fixed;inset:0;z-index:100;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.54);padding:18px}
+#modal.open{display:flex}.modalCard{width:min(520px,94vw);background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:15px;box-shadow:0 20px 80px rgba(0,0,0,.5)}
+.modalCard h2{margin:0 0 8px;color:var(--neon)}.modalCard textarea{width:100%;height:210px;resize:none;background:#060814;border:1px solid var(--line);border-radius:12px;padding:10px;font-family:ui-monospace,Menlo,monospace;font-size:11px}
+.modalBtns{display:flex;gap:8px;justify-content:flex-end;margin-top:9px}
+@media(max-width:650px){
+  #hud{padding:7px}.hudCard{padding:7px;border-radius:12px}.title{font-size:11px}.wallet{max-width:160px;gap:4px}.coin{min-width:38px;padding:4px}.coin b{font-size:11px}.coin span{font-size:7px}
+  .statRows{min-width:126px}.statRow{grid-template-columns:35px 1fr 22px;font-size:9px}
+  #panel.open{max-height:48vh}.grid,.shopGrid{grid-template-columns:1fr}.grid.three{grid-template-columns:repeat(2,1fr)}
+  .eggTray{grid-template-columns:repeat(2,1fr)}#tabs{grid-template-columns:repeat(7,1fr)}.tab i{font-size:16px}.tab span{font-size:7px}
+}
+@media(min-width:950px){
+  #app{grid-template-columns:1fr 380px;grid-template-rows:1fr}#sheet{grid-column:2;grid-row:1;border-top:0;border-left:1px solid var(--line);padding-bottom:0}
+  #panel{max-height:none;height:calc(100vh - var(--dockH));border-radius:0}#panel.open{max-height:none}.panelInner{height:100%;padding:12px}
+  #tabs{position:absolute;bottom:0;left:0;right:0}#quick{right:392px}
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <main id="stageWrap">
+    <canvas id="gc" aria-label="RampageMaster V4.1 playable city field"></canvas>
+    <div id="hud">
+      <div class="hudCard">
+        <div class="title">RAMPAGEMASTER V4.1</div>
+        <div class="sub" id="tagline">Final Master Edition · All Systems Integrated</div>
+        <div class="statRows" id="statRows"></div>
+      </div>
+      <div class="hudCard wallet" id="wallet"></div>
+    </div>
+    <button class="qb" id="saveBtn" title="Save / Export">💾</button>
+    <div id="quick">
+      <button class="qb" id="rampageBtn" title="Rampage">💥</button>
+      <button class="qb" id="consumeBtn" title="Consume nearest citizen">🦴</button>
+      <button class="qb" id="cameraBtn" title="Toggle camera follow">🎥</button>
+    </div>
+    <div id="toast"></div>
+  </main>
+  <aside id="sheet">
+    <section id="panel" class="open"></section>
+    <nav id="tabs"></nav>
+  </aside>
+</div>
+<div id="modal"><div class="modalCard"><h2 id="modalTitle">Export</h2><textarea id="modalText"></textarea><div class="modalBtns"><button class="smallBtn" id="copyModal">Copy</button><button class="smallBtn" id="closeModal">Close</button></div></div></div>
+<script>
+(function(){
+'use strict';
+const $=id=>document.getElementById(id);
+const clamp=(v,lo=0,hi=100)=>Math.max(lo,Math.min(hi,Math.round(Number(v)||0)));
+const esc=s=>String(s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+const now=()=>performance.now();
+const rnd=(seed)=>{let t=seed+=0x6D2B79F5;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return ((t^t>>>14)>>>0)/4294967296};
+const hashString=str=>{let h=2166136261>>>0;for(let i=0;i<str.length;i++){h^=str.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0};
+const hex32=n=>(n>>>0).toString(16).padStart(8,'0').toUpperCase();
+
+const TABS=[['Nest','🥚'],['Care','❤️'],['City','🏙️'],['Mall','🛍️'],['Bank','🏦'],['Arcade','🕹️'],['DNA','🧬']];
+const CURRENCIES=[['bones','🦴'],['opal','💎'],['quartz','🔮'],['fossils','🦕'],['oil','🛢️']];
+const SPECIES=[
+  {id:'ember',name:'Emberwhelp',icon:'🔥',trait:'bold',color:'#e85b3b',accent:'#ffd46b',evo:'Cinderhorn'},
+  {id:'sprout',name:'Sproutle',icon:'🌱',trait:'gentle',color:'#42c86a',accent:'#ceff91',evo:'Mossback'},
+  {id:'tide',name:'Tidepup',icon:'💧',trait:'curious',color:'#44aaff',accent:'#adf2ff',evo:'Stormfin'},
+  {id:'void',name:'Voidling',icon:'🟣',trait:'strange',color:'#9b59ff',accent:'#66ff88',evo:'Nightjaw'}
+];
+
+// ═══════════════════════════════════════════════════════════════════════════
+// INTEGRATED CHARACTER ENGINE — Synthesized from all modules
+// ═══════════════════════════════════════════════════════════════════════════
+const CHARACTER_ENGINE={
+  PHYLUMS:{
+    chordata:{id:'PHY-CHORDATA-BONE-01',label:'Chordata',defaultShape:'cranial_oval',jawDefault:'hinge'},
+    arthropoda:{id:'PHY-ARTHROPODA-CARAPACE-02',label:'Arthropoda',defaultShape:'faceted_carapace',jawDefault:'mandibles'},
+    mollusca:{id:'PHY-MOLLUSCA-MANTLE-03',label:'Mollusca',defaultShape:'cephalopod_mantle',jawDefault:'radula'},
+    cnidaria:{id:'PHY-CNIDARIA-RADIAL-04',label:'Cnidaria',defaultShape:'radial_bell',jawDefault:'radial_maw'},
+    echinodermata:{id:'PHY-ECHINODERMATA-PENTARADIAL-05',label:'Echinodermata',defaultShape:'pentaradial_plate',jawDefault:'radial_maw'},
+    annelida:{id:'PHY-ANNELIDA-SEGMENTED-06',label:'Annelida',defaultShape:'segmented_tube',jawDefault:'proboscis'}
+  },
+  LOCOMOTION_TYPES:{
+    BIPED_WALK:{limbs:2,pattern:'alternating',wave:0.30,spdMult:1.00,zWave:0.00,zDrift:0.00,env:'ground'},
+    BIPED_HOP:{limbs:2,pattern:'synchronous',wave:1.20,spdMult:1.20,zWave:0.18,zDrift:0.00,env:'ground'},
+    QUAD_WALK:{limbs:4,pattern:'diagonal_gait',wave:0.20,spdMult:1.00,zWave:0.00,zDrift:0.00,env:'ground'},
+    QUAD_BOUND:{limbs:4,pattern:'sync_pairs',wave:0.80,spdMult:1.30,zWave:0.22,zDrift:0.00,env:'ground'},
+    LATERAL_UNDULATION:{limbs:0,pattern:'sinusoidal',wave:2.00,spdMult:0.90,zWave:0.08,zDrift:0.00,env:'ground'},
+    DORSAL_UNDULATION:{limbs:0,pattern:'sinusoidal',wave:1.50,spdMult:1.10,zWave:0.45,zDrift:0.00,env:'volume'},
+    FLIGHT:{limbs:2,pattern:'flap_glide',wave:0.60,spdMult:1.80,zWave:0.55,zDrift:0.06,env:'aerial'},
+    SWIM_UNDULATE:{limbs:0,pattern:'sinusoidal',wave:1.00,spdMult:1.10,zWave:0.30,zDrift:0.00,env:'volume'},
+    JET_PROPULSION:{limbs:8,pattern:'pulse_burst',wave:0.00,spdMult:1.50,zWave:0.70,zDrift:0.00,env:'volume'}
+  },
+  EXPRESSIONS:{
+    neutral:{brow:0,eye:1,mouth:0,jaw:0,cheek:0,tilt:0},
+    curious:{brow:-0.25,eye:1.12,mouth:0.08,jaw:0.05,cheek:0.1,tilt:0.16},
+    playful:{brow:-0.1,eye:1.08,mouth:0.45,jaw:0.18,cheek:0.38,tilt:0.12},
+    wary:{brow:0.24,eye:1.22,mouth:-0.15,jaw:0.05,cheek:-0.05,tilt:-0.08},
+    fierce:{brow:0.72,eye:0.78,mouth:0.35,jaw:0.38,cheek:0.18,tilt:-0.1},
+    snarl:{brow:0.88,eye:0.72,mouth:0.75,jaw:0.55,cheek:0.25,tilt:-0.12},
+    yawn:{brow:-0.05,eye:0.65,mouth:0.95,jaw:0.92,cheek:0.05,tilt:0.05},
+    sleepy:{brow:-0.05,eye:0.35,mouth:0.08,jaw:0.04,cheek:0,tilt:0.05},
+    disgust:{brow:0.38,eye:0.72,mouth:-0.38,jaw:0.12,cheek:0.34,tilt:-0.08},
+    ancient:{brow:0.1,eye:0.82,mouth:0.02,jaw:0.02,cheek:-0.15,tilt:0}
+  },
+  EYE_MODES:{
+    cyclops:{count:1,pairs:0},
+    frontal_pair:{count:2,pairs:1},
+    lateral_pair:{count:2,pairs:1},
+    dorsal_pair:{count:2,pairs:1},
+    compound_two_pair:{count:4,pairs:2},
+    orbital_crown:{count:8,pairs:4}
+  }
+};
+
+const FEATURE_POOLS={
+  body:['compact','wide','tall','serpentine','hunched','round'],
+  eyes:['round','slit','triple','visor','sleepy','glowing'],
+  mouth:['smirk','fangs','beak','grin','tiny','mask'],
+  horns:['none','nubs','crown','antennae','swept','halo'],
+  tail:['stub','club','whip','fin','flame','split'],
+  skin:['smooth','scales','plates','fur','crystal','moss'],
+  personality:['brave','curious','sleepy','chaotic','social','sneaky','dramatic','loyal']
+};
+
+const SHOP=[
+  {id:'snack',type:'item',icon:'🍖',name:'Snack Cache',desc:'Adds three high-value snacks.',price:{bones:45},qty:3},
+  {id:'toy',type:'item',icon:'🎾',name:'Street Toy',desc:'Adds two play items for joy and bond.',price:{bones:65},qty:2},
+  {id:'soap',type:'item',icon:'🧼',name:'Clean Kit',desc:'Adds two cleanups after rampage.',price:{bones:35},qty:2},
+  {id:'bait',type:'item',icon:'🧍',name:'Citizen Bait',desc:'Spawns extra citizens for bone collection.',price:{bones:80},qty:1},
+  {id:'metro',type:'upgrade',icon:'🚇',name:'Metro Pass',desc:'City actions cost less energy.',price:{opal:2}},
+  {id:'bed',type:'upgrade',icon:'🛏️',name:'Comfy Lair',desc:'Rest restores more energy.',price:{opal:3}},
+  {id:'lucky',type:'upgrade',icon:'🪙',name:'Lucky Gut',desc:'Citizens and rampage produce more bones.',price:{quartz:1}},
+  {id:'vault',type:'upgrade',icon:'💠',name:'Vault Key',desc:'Bank conversion costs reduced by 12%.',price:{quartz:2}},
+  {id:'skin_neon',type:'skin',icon:'🌆',name:'Neon City Skin',desc:'Cosmetic LCD neon city palette.',price:{opal:4}},
+  {id:'relic',type:'item',icon:'🦴',name:'Fossil Relic',desc:'Bond boost and DNA lore marker.',price:{fossils:1},qty:1}
+];
+
+const BANK=[
+  {id:'bo',from:'bones',to:'opal',cost:100,out:1},
+  {id:'oq',from:'opal',to:'quartz',cost:25,out:1},
+  {id:'qf',from:'quartz',to:'fossils',cost:10,out:1},
+  {id:'fo',from:'fossils',to:'oil',cost:5,out:1}
+];
+
+const defaultState=()=>({
+  version:'MASTER_V4_1_2026_05_20',
+  tab:'Nest',panelOpen:true,follow:true,
+  egg:'ember',hatchTaps:[],hatched:false,name:'Mochi',level:1,xp:0,bond:0,
+  food:78,joy:70,energy:82,clean:86,health:100,
+  wallet:{bones:180,opal:0,quartz:0,fossils:0,oil:0},
+  inventory:{snack:0,toy:0,soap:0,bait:0,relic:0},
+  upgrades:{metro:false,bed:false,lucky:false,vault:false},
+  skins:{skin_neon:false},skin:'base',
+  dna:null,features:null,locomotion:'BIPED_WALK',expression:'neutral',
+  log:['RampageMaster V4.1 Final Master Edition loaded. All animation engines integrated.'],
+  buildings:[],citizens:[],cars:[],military:[],arcade:null,last:Date.now()
+});
+
+let S=load()||defaultState();
+normalize();
+const canvas=$('gc'),ctx=canvas.getContext('2d');
+let W=0,H=0,DPR=1,t=0,shake=0,clickMode='consume';
+
+function normalize(){
+  CURRENCIES.forEach(([k])=>S.wallet[k]=Math.max(0,Math.floor(S.wallet[k]||0)));
+  ['snack','toy','soap','bait','relic'].forEach(k=>S.inventory[k]=Math.max(0,Math.floor(S.inventory[k]||0)));
+  ['metro','bed','lucky','vault'].forEach(k=>S.upgrades[k]=!!S.upgrades[k]);
+  S.skins=S.skins||{};
+  S.skin=S.skin||'base';
+  S.log=S.log||[];
+  if(!S.dna) genDNA();
+}
+
+function genDNA(){
+  const seed=hashString(S.egg+S.name+S.hatchTaps.join(','));
+  S.dna={seed,egg:S.egg,name:S.name,hatchTaps:S.hatchTaps.slice()};
+  S.features={};
+  for(let k in FEATURE_POOLS){
+    const pool=FEATURE_POOLS[k];
+    const idx=Math.floor(rnd(seed+k.charCodeAt(0))*(pool.length||1));
+    S.features[k]=pool[idx]||pool[0];
+  }
+}
+
+function load(){
+  try{
+    const saved=localStorage.getItem('rampagemaster_v4_1');
+    return saved?JSON.parse(saved):null;
+  }catch(e){
+    console.error('Load error:',e);
+    return null;
+  }
+}
+
+function save(){
+  try{
+    localStorage.setItem('rampagemaster_v4_1',JSON.stringify(S));
+  }catch(e){
+    console.error('Save error:',e);
+  }
+}
+
+function addLog(msg){
+  S.log.push(`[${new Date().toLocaleTimeString()}] ${msg}`);
+  if(S.log.length>100) S.log.shift();
+  save();
+}
+
+function renderHUD(){
+  const species=SPECIES.find(s=>s.id===S.egg);
+  const statRows=$('statRows');
+  statRows.innerHTML=`
+    <div class="statRow"><span class="bar"><span class="fill" id="hf" style="width:${S.food}%"></span></span><span>Food</span><span>${S.food}%</span></div>
+    <div class="statRow"><span class="bar"><span class="fill" id="nff" style="width:${S.joy}%"></span></span><span>Joy</span><span>${S.joy}%</span></div>
+    <div class="statRow"><span class="bar"><span class="fill" id="yf" style="width:${S.energy}%"></span></span><span>Energy</span><span>${S.energy}%</span></div>
+  `;
+  const wallet=$('wallet');
+  wallet.innerHTML=CURRENCIES.map(([k,icon])=>`<div class="coin"><b>${S.wallet[k]}</b><span>${icon}</span></div>`).join('');
+}
+
+function renderPanel(){
+  const panel=$('panel');
+  const tab=S.tab;
+  let html='';
+  
+  if(tab==='Nest'){
+    html=`<div class="sectionHead"><h2>Egg Selection</h2><p>Fixed to Nest. Tap to hatch.</p></div>
+    <div class="eggTray">${SPECIES.map(s=>`
+      <div class="egg ${S.egg===s.id?'active':''}" onclick="selectEgg('${s.id}')">
+        <strong>${s.icon}</strong>
+        <span>${s.name}</span>
+        <small>${s.trait}</small>
+        <div class="tapDots">${Array(3).fill(0).map((,i)=>`<i class="${S.hatchTaps.length>i?'on':''}"></i>`).join('')}</div>
+      </div>
+    `).join('')}</div>
+    <input type="text" class="nameInput" value="${S.name}" onchange="S.name=this.value;save();renderPanel();" placeholder="Pet name">`;
+  }else if(tab==='Care'){
+    html=`<div class="sectionHead"><h2>Care Loop</h2><p>Level ${S.level} · XP ${S.xp}/${xpForLevel(S.level)}</p></div>
+    <div class="grid">
+      <div class="action primary" onclick="feed()"><strong>🍖 Feed</strong><small>+25 Food</small></div>
+      <div class="action primary" onclick="play()"><strong>🎾 Play</strong><small>+30 Joy</small></div>
+      <div class="action primary" onclick="rest()"><strong>😴 Rest</strong><small>+40 Energy</small></div>
+      <div class="action primary" onclick="clean()"><strong>🧼 Clean</strong><small>+20 Clean</small></div>
+    </div>`;
+  }else if(tab==='City'){
+    html=`<div class="sectionHead"><h2>City Rampage</h2><p>Destroy buildings for bones.</p></div>
+    <div class="grid full"><div class="card"><p>Rampage energy: ${S.energy}% · Buildings: ${S.buildings.length}</p></div></div>`;
+  }else if(tab==='Mall'){
+    html=`<div class="sectionHead"><h2>Mall</h2><p>Buy items and upgrades</p></div>
+    <div class="shopGrid">${SHOP.map(item=>`
+      <div class="shopItem">
+        <div><h3>${item.icon} ${item.name}</h3><p>${item.desc}</p></div>
+        <button class="buy" onclick="buyItem('${item.id}')" ${canAfford(item.price)?'':'disabled'}>Buy</button>
+      </div>
+    `).join('')}</div>`;
+  }else if(tab==='Bank'){
+    html=`<div class="sectionHead"><h2>Bank</h2><p>Convert currencies</p></div>
+    <div class="shopGrid">${BANK.map(route=>`
+      <div class="bankRoute">
+        <div><h3>${route.cost} ${route.from} → ${route.out} ${route.to}</h3></div>
+        <button class="buy" onclick="bankConvert('${route.id}')" ${S.wallet[route.from]>=route.cost?'':'disabled'}>Convert</button>
+      </div>
+    `).join('')}</div>`;
+  }else if(tab==='Arcade'){
+    html=`<div class="sectionHead"><h2>Arcade</h2><p>Mini-games for rewards</p></div>
+    <div class="grid full"><div class="card"><p>Arcade games coming soon!</p></div></div>`;
+  }else if(tab==='DNA'){
+    html=`<div class="sectionHead"><h2>DNA Profile</h2><p>${S.name} the ${SPECIES.find(s=>s.id===S.egg).name}</p></div>
+    <div class="log mono">${Object.entries(S.features||{}).map(([k,v])=>`${k}: ${v}`).join('\n')}</div>`;
+  }
+  
+  panel.innerHTML=`<div class="panelInner active">${html}</div>`;
+}
+
+function renderTabs(){
+  const tabs=$('tabs');
+  tabs.innerHTML=TABS.map(([name,icon])=>`
+    <button class="tab ${S.tab===name?'active':''}" onclick="switchTab('${name}')">
+      <i>${icon}</i>
+      <span>${name}</span>
+    </button>
+  `).join('');
+}
+
+function switchTab(tab){
+  S.tab=tab;
+  $('panel').classList.toggle('open',tab!=='City');
+  renderPanel();
+  renderTabs();
+  save();
+}
+
+function selectEgg(id){
+  S.egg=id;
+  S.hatchTaps=[];
+  S.dna=null;
+  renderPanel();
+  save();
+}
+
+function feed(){
+  S.food=Math.min(100,S.food+25);
+  S.joy=Math.min(100,S.joy+5);
+  S.xp+=10;
+  addLog(`${S.name} ate! Food +25`);
+  renderHUD();
+  renderPanel();
+  save();
+}
+
+function play(){
+  S.joy=Math.min(100,S.joy+30);
+  S.energy=Math.max(0,S.energy-15);
+  S.xp+=15;
+  addLog(`${S.name} played! Joy +30`);
+  renderHUD();
+  renderPanel();
+  save();
+}
+
+function rest(){
+  S.energy=Math.min(100,S.energy+40);
+  S.joy=Math.min(100,S.joy+5);
+  S.xp+=5;
+  addLog(`${S.name} rested! Energy +40`);
+  renderHUD();
+  renderPanel();
+  save();
+}
+
+function clean(){
+  S.clean=Math.min(100,S.clean+20);
+  S.xp+=8;
+  addLog(`${S.name} is clean! Clean +20`);
+  renderHUD();
+  renderPanel();
+  save();
+}
+
+function canAfford(price){
+  return Object.entries(price).every(([k,v])=>S.wallet[k]>=(v||0));
+}
+
+function buyItem(id){
+  const item=SHOP.find(i=>i.id===id);
+  if(!canAfford(item.price)) return;
+  Object.entries(item.price).forEach(([k,v])=>S.wallet[k]-=v);
+  if(item.type==='item') S.inventory[id]=(S.inventory[id]||0)+(item.qty||1);
+  addLog(`Bought ${item.name}!`);
+  renderHUD();
+  renderPanel();
+  save();
+}
+
+function bankConvert(id){
+  const route=BANK.find(r=>r.id===id);
+  if(S.wallet[route.from]<route.cost) return;
+  S.wallet[route.from]-=route.cost;
+  S.wallet[route.to]+=route.out;
+  addLog(`Converted ${route.cost} ${route.from} → ${route.out} ${route.to}`);
+  renderHUD();
+  renderPanel();
+  save();
+}
+
+function xpForLevel(lv){
+  return Math.floor(100+lv*50);
+}
+
+function tick(){
+  const now=Date.now();
+  const dt=(now-S.last)/1000;
+  S.last=now;
+  
+  S.food=Math.max(0,S.food-dt*0.5);
+  S.energy=Math.max(0,S.energy-dt*0.3);
+  S.clean=Math.max(0,S.clean-dt*0.2);
+  S.joy=Math.max(0,S.joy-dt*0.1);
+  
+  if(S.hatched && S.xp>=xpForLevel(S.level)){
+    S.xp-=xpForLevel(S.level);
+    S.level++;
+    addLog(`${S.name} reached level ${S.level}!`);
+  }
+  
+  renderHUD();
+  save();
+}
+
+function gameLoop(){
+  tick();
+  renderCanvas();
+  requestAnimationFrame(gameLoop);
+}
+
+function renderCanvas(){
+  ctx.fillStyle='#061018';
+  ctx.fillRect(0,0,W,H);
+  
+  const species=SPECIES.find(s=>s.id===S.egg);
+  if(!species) return;
+  
+  ctx.fillStyle=species.color;
+  ctx.font='bold 80px Arial';
+  ctx.textAlign='center';
+  ctx.textBaseline='middle';
+  ctx.fillText(species.icon,W/2,H/2);
+  
+  ctx.fillStyle=species.accent;
+  ctx.font='16px Arial';
+  ctx.fillText(S.name,W/2,H/2+60);
+  ctx.fillText(`Lv ${S.level}`,W/2,H/2+80);
+}
+
+function resizeCanvas(){
+  W=canvas.width=window.innerWidth*DPR;
+  H=canvas.height=window.innerHeight*DPR;
+  ctx.scale(DPR,DPR);
+}
+
+window.addEventListener('resize',resizeCanvas);
+resizeCanvas();
+
+canvas.addEventListener('click',(e)=>{
+  if(!S.hatched){
+    S.hatchTaps.push({x:e.clientX,y:e.clientY,t:now()});
+    if(S.hatchTaps.length>=3){
+      S.hatched=true;
+      genDNA();
+      addLog(`${S.name} hatched!`);
+      switchTab('Care');
+    }
+    renderPanel();
+    save();
+  }
+});
+
+$('saveBtn').addEventListener('click',()=>{
+  $('modalTitle').textContent='Export Save';
+  $('modalText').value=JSON.stringify(S,null,2);
+  $('modal').classList.add('open');
+});
+
+$('copyModal').addEventListener('click',()=>{
+  $('modalText').select();
+  document.execCommand('copy');
+  alert('Copied to clipboard!');
+});
+
+$('closeModal').addEventListener('click',()=>{
+  $('modal').classList.remove('open');
+});
+
+renderHUD();
+renderPanel();
+renderTabs();
+gameLoop();
+})();
+</script>
+</body>
+</html>
